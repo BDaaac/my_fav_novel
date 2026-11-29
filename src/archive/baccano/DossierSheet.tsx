@@ -396,6 +396,21 @@ export function DossierSheet({
                   <h2>Справка</h2>
                   {last && <p className={s.src}>Составлена по тексту: {last.title}</p>}
                 </div>
+                <figure className={s.photo}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className={s.photoClip} src={srcOf(clip)} alt="" aria-hidden />
+                  <div className={s.photoFrame}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      className={s.photoImg}
+                      src={`/art/baccano/portraits/${d.id}.webp`}
+                      alt={d.name}
+                    />
+                  </div>
+                  <figcaption className={s.photoCap}>
+                    № {String(cardNo).padStart(2, "0")} · фото
+                  </figcaption>
+                </figure>
               </div>
               {last?.end && (
                 <div className={s.paste}>

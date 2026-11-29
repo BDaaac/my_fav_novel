@@ -26,7 +26,10 @@ export function Scroll({ vols, art }: { vols: Record<Vol, Record<string, Cultiva
   const heroes = Object.values(vols[vol] ?? {}).sort((a, b) => a.order - b.order);
   // портрет тома; если его нет — ближайший из прошлых томов
   const face = (id: string) => {
-    for (let n = vol; n >= 1; n--) if (art[n]?.includes(`${id}.jpg`)) return `/art/gu/v${n}/${id}.jpg`;
+    for (let n = vol; n >= 1; n--) {
+      if (art[n]?.includes(`${id}.webp`)) return `/art/gu/v${n}/${id}.webp`;
+      if (art[n]?.includes(`${id}.jpg`)) return `/art/gu/v${n}/${id}.jpg`;
+    }
     return null;
   };
   const names = Object.fromEntries(heroes.map((h) => [h.id, h.name]));
@@ -239,7 +242,7 @@ function Token({ h, src, i, paused, onOpen }: { h: Cultivator; src: string | nul
           <div className="relative mx-auto mt-1.5 aspect-[4/5] w-[84%] overflow-hidden" style={{ borderRadius: "50% 50% 46% 46% / 40% 40% 36% 36%", boxShadow: `inset 0 0 0 2px ${jade.line}, inset 0 4px 12px oklch(0.1 0.01 200 / 0.6)`, background: `radial-gradient(ellipse at 50% 30%, ${jade.hi}, ${jade.deep})` }}>
             {src ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={src} alt={h.name} draggable={false} className="pointer-events-none h-full w-full object-cover" />
+              <img src={src} alt={h.name} draggable={false} loading="lazy" className="pointer-events-none h-full w-full object-cover object-[50%_18%]" />
             ) : (
               <span className="absolute inset-0 flex items-center justify-center whitespace-nowrap font-brush text-[50px] leading-none" style={{ color: jade.ink, textShadow: `0 1px 0 ${jade.hi}, 0 -1px 0 ${jade.deep}` }}>
                 {jade.glyph}

@@ -129,8 +129,7 @@ export function CasePage({
 
         <footer className={c.foot}>
           Справки составлены по тексту томов{" "}
-          {data.volumes.replace("Тома ", "").replace("Том ", "")}. Портреты
-          готовятся.
+          {data.volumes.replace("Тома ", "").replace("Том ", "")}.
         </footer>
       </div>
 

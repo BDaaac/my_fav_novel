@@ -61,10 +61,57 @@
 .typed b { font-weight: 400; color: var(--ink); }
 .tag { font-size: 0.8em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--form); }
 .lbl { display: block; font: 10.5px var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--form); mix-blend-mode: multiply; }
-.head { display: grid; grid-template-columns: 316px 1fr; align-items: start; min-height: 178px; }
+.head { display: grid; grid-template-columns: 316px 1fr 148px; gap: 16px; align-items: start; min-height: 192px; }
 .title .lbl { font-size: 11px; letter-spacing: 0.3em; }
-.title h2 { margin: 12px 0 0; font: 400 64px/1 var(--title); letter-spacing: 0.01em; color: var(--ink); mix-blend-mode: multiply; }
-.src { margin: 12px 0 0; max-width: 440px; font: 13.5px/1.45 var(--mono); color: #5f4f3c; mix-blend-mode: multiply; }
+.title h2 { margin: 12px 0 0; font: 400 58px/1 var(--title); letter-spacing: 0.01em; color: var(--ink); mix-blend-mode: multiply; }
+.src { margin: 12px 0 0; max-width: 340px; font: 13.5px/1.45 var(--mono); color: #5f4f3c; mix-blend-mode: multiply; }
+
+/* фотопортрет, прихваченный скрепкой в правом верхнем углу справки */
+.photo {
+  position: relative;
+  margin: -16px -6px 0 0;
+  padding: 6px 6px 8px;
+  background: linear-gradient(155deg, #f3ead6, #e5d7ba);
+  border: 1px solid rgb(80 58 32 / 0.28);
+  rotate: 2.2deg;
+  filter: drop-shadow(-1px 2px 1.2px rgb(20 10 0 / 0.42)) drop-shadow(-6px 10px 12px rgb(10 5 0 / 0.28));
+}
+.photoClip {
+  position: absolute;
+  z-index: 4;
+  top: -18px;
+  left: 50%;
+  translate: -50% 0;
+  width: 22px;
+  rotate: -4deg;
+  pointer-events: none;
+  filter: drop-shadow(-1px 2px 1px rgb(0 0 0 / 0.45));
+}
+.photoFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #2c2218;
+  box-shadow: inset 0 0 0 1px rgb(35 22 10 / 0.25);
+}
+.photoImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  filter: sepia(0.08) contrast(1.03);
+}
+.photoCap {
+  margin-top: 5px;
+  text-align: center;
+  font: 9px/1.2 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6b5338;
+  mix-blend-mode: multiply;
+}
 
 /* итог: вклейка другой бумаги, рваные края слева и справа */
 .paste {
@@ -201,9 +248,11 @@ button.n:hover { translate: 0 -2px; }
   .sheet { order: 2; border-width: 40px 34px 46px; rotate: 0.3deg; }
   .in { margin: -12px -4px -14px -6px; }
   .card { order: 1; position: relative; left: auto; top: auto; width: min(334px, 88%); margin: 0 0 -46px 4px; }
-  .head { grid-template-columns: 1fr; min-height: 0; padding-top: 34px; }
+  .head { grid-template-columns: 1fr 112px; gap: 12px; min-height: 0; padding-top: 34px; }
   .cardSpace { display: none; }
-  .title h2 { font-size: 46px; }
+  .title h2 { font-size: 42px; }
+  .photo { margin: 2px 0 0; padding: 5px 5px 6px; rotate: 1.4deg; }
+  .photoClip { width: 18px; top: -15px; }
   .paste { margin: 16px -10px 0 -8px; }
   .body, .noMarg { grid-template-columns: 1fr; row-gap: 8px; }
   .body > .lbl:not(:first-child) { margin-top: 14px; }

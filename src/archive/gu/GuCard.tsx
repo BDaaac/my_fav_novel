@@ -68,7 +68,7 @@ export function GuCard({ h, src, names, faces, onOpen, onClose }: { h: Cultivato
             <div className="relative mx-auto mt-5 aspect-[4/5] w-[80%] overflow-hidden" style={{ borderRadius: "50% 50% 46% 46% / 40% 40% 36% 36%", boxShadow: `inset 0 0 0 3px ${jade.line}, 0 6px 16px oklch(0.3 0.03 60 / 0.35)`, background: `radial-gradient(ellipse at 50% 30%, ${jade.hi}, ${jade.base} 60%, ${jade.deep})` }}>
               {src ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={src} alt={h.name} className="h-full w-full object-cover" />
+                <img src={src} alt={h.name} className="h-full w-full object-cover object-[50%_18%]" />
               ) : (
                 <span className="absolute inset-0 flex items-center justify-center font-brush text-[84px] leading-none" style={{ color: jade.ink, textShadow: `0 1px 0 ${jade.hi}` }}>
                   {jade.glyph}
@@ -132,7 +132,7 @@ export function GuCard({ h, src, names, faces, onOpen, onClose }: { h: Cultivato
                           <span className="relative block h-[54px] w-[44px] overflow-hidden" style={{ borderRadius: "50% 50% 44% 44% / 40% 40% 34% 34%", background: `radial-gradient(ellipse at 50% 30%, ${jadeOf("").hi}, oklch(0.5 0.03 80))` }}>
                             {faces[l.to] ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={faces[l.to]!} alt="" className="h-full w-full object-cover" />
+                              <img src={faces[l.to]!} alt="" className="h-full w-full object-cover object-[50%_18%]" />
                             ) : (
                               <span className="absolute inset-0 flex items-center justify-center font-kurale text-[22px] text-[oklch(0.95_0.02_85)]">{(names[l.to] ?? l.to)[0]}</span>
                             )}
