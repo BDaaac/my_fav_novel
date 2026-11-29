@@ -28,19 +28,43 @@ const FATE = { alive: "Жив", dead: "Погиб", unknown: "Неизвестн
 
 export function GuCard({ h, src, names, faces, onOpen, onClose }: { h: Cultivator; src: string | null; names: Record<string, string>; faces: Record<string, string | null>; onOpen: (id: string) => void; onClose: () => void }) {
   const [sheet, setSheet] = useState<SheetId>("about");
+  const jade = jadeOf(h.clan);
+  const r = rankNo(h.rank);
+
+  const hasAperture = h.path.length > 0 || Boolean(h.talent) || Boolean(h.essence);
+  const hasGu = h.gu.length > 0;
+  const hasDeeds = h.moments.length > 0 || Boolean(h.fate?.text) || h.quotes.length > 0;
+  const visibleSheets = SHEETS.filter((s) => {
+    if (s.id === "aperture") return hasAperture;
+    if (s.id === "gu") return hasGu;
+    if (s.id === "deeds") return hasDeeds;
+    return true;
+  });
+
+  const activeSheet: SheetId = visibleSheets.some((s) => s.id === sheet) ? sheet : "about";
+
+  useEffect(() => {
+    setSheet("about");
+  }, [h.id]);
+
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      const i = SHEETS.findIndex((s) => s.id === sheet);
-      if (e.key === "ArrowRight") setSheet(SHEETS[Math.min(SHEETS.length - 1, i + 1)].id);
-      if (e.key === "ArrowLeft") setSheet(SHEETS[Math.max(0, i - 1)].id);
+      const i = visibleSheets.findIndex((s) => s.id === activeSheet);
+      if (e.key === "ArrowRight") setSheet(visibleSheets[Math.min(visibleSheets.length - 1, i + 1)].id);
+      if (e.key === "ArrowLeft") setSheet(visibleSheets[Math.max(0, i - 1)].id);
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [onClose, sheet]);
-  const jade = jadeOf(h.clan);
-  const r = rankNo(h.rank);
-  const count: Record<SheetId, number | null> = { about: null, aperture: null, gu: h.gu.length, deeds: h.moments.length || null };
+  }, [onClose, activeSheet, visibleSheets]);
+
+  const count: Record<SheetId, number | null> = {
+    about: null,
+    aperture: h.path.length > 0 ? h.path.length : null,
+    gu: h.gu.length > 0 ? h.gu.length : null,
+    deeds: h.moments.length > 0 ? h.moments.length : null,
+  };
+  const showApertureRing = Boolean(h.talent) || Boolean(h.essence) || r >= 6;
 
   // в body, а не внутри свитка: свиток — отдельный слой (isolate), и табличка «Зал музея» иначе лежала бы поверх карточки
   return createPortal(
@@ -90,19 +114,19 @@ export function GuCard({ h, src, names, faces, onOpen, onClose }: { h: Cultivato
           </aside>
 
           <section className="relative px-6 pb-8 pt-5 md:px-9">
-            {/* закладки */}
+            {/* закладки: показываем только непустые листы */}
             <nav className="flex flex-wrap gap-x-6 gap-y-2 border-b-2 pb-2" style={{ borderColor: INK }}>
-              {SHEETS.map((s) => (
-                <button key={s.id} onClick={() => setSheet(s.id)} className={cn("relative font-book text-[12px] uppercase tracking-[0.2em] transition-opacity", sheet === s.id ? "opacity-100" : "opacity-50 hover:opacity-80")}>
+              {visibleSheets.map((s) => (
+                <button key={s.id} onClick={() => setSheet(s.id)} className={cn("relative font-book text-[12px] uppercase tracking-[0.2em] transition-opacity", activeSheet === s.id ? "opacity-100" : "opacity-50 hover:opacity-80")}>
                   {s.label}
                   {count[s.id] !== null && <span className="ml-1.5 opacity-60">{count[s.id]}</span>}
-                  {sheet === s.id && <motion.span layoutId="gu-tab" className="absolute -bottom-[10px] left-0 right-0 h-[3px]" style={{ background: CINNABAR }} />}
+                  {activeSheet === s.id && <motion.span layoutId="gu-tab" className="absolute -bottom-[10px] left-0 right-0 h-[3px]" style={{ background: CINNABAR }} />}
                 </button>
               ))}
             </nav>
 
-            <motion.div key={sheet} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}>
-              {sheet === "about" && (
+            <motion.div key={activeSheet} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}>
+              {activeSheet === "about" && (
                 <div className={cn("mt-6", h.links.length > 0 && "grid gap-x-9 gap-y-8 lg:grid-cols-[1fr_220px]")}>
                   <div>
                     {h.registry.length > 0 && (
@@ -117,7 +141,7 @@ export function GuCard({ h, src, names, faces, onOpen, onClose }: { h: Cultivato
                     )}
                     <div className="mt-7 max-w-[66ch] space-y-3.5">
                       {h.about.map((p, i) => (
-                        <p key={i} className={cn("font-book text-[17px] leading-[1.6]", i === 0 && "first-letter:float-left first-letter:mr-1first-letter:font-kurale first-letter:text-[52px] first-letter:leading-[0.85] first-letter:text-[oklch(0.5_0.17_28)]")}>
+                        <p key={i} className={cn("font-book text-[17px] leading-[1.6]", i === 0 && "first-letter:float-left first-letter:mr-1.5 first-letter:font-kurale first-letter:text-[52px] first-letter:leading-[0.85] first-letter:text-[oklch(0.5_0.17_28)]")}>
                           {p.text}
                         </p>
                       ))}
@@ -151,31 +175,41 @@ export function GuCard({ h, src, names, faces, onOpen, onClose }: { h: Cultivato
                 </div>
               )}
 
-              {sheet === "aperture" && (
-                <div className="mt-7 grid gap-10 lg:grid-cols-[230px_1fr]">
-                  {/* апертура: кольцо с уровнем эссенции */}
-                  <div className="text-center">
-                    <div className="relative mx-auto h-[190px] w-[190px]">
-                      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-                        <circle cx="50" cy="50" r="44" fill="none" stroke="oklch(0.24 0.02 60 / 0.15)" strokeWidth="5" />
-                        <circle cx="50" cy="50" r="44" fill="none" stroke={jade.base} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(lastPct(h.talent) / 100) * 276.5} 276.5`} />
-                        <circle cx="50" cy="50" r="36" fill={`url(#ap-${h.id})`} />
-                        <defs>
-                          <radialGradient id={`ap-${h.id}`}>
-                            <stop offset="0" stopColor={jade.hi} />
-                            <stop offset="1" stopColor={jade.deep} />
-                          </radialGradient>
-                        </defs>
-                      </svg>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <div className="text-[9px] uppercase tracking-[0.3em]" style={{ color: jade.ink }}>талант</div>
-                        <div className="font-kurale text-[36px] leading-none" style={{ color: jade.ink }}>{grade(h.talent)}</div>
+              {activeSheet === "aperture" && (
+                <div className={cn("mt-7 grid gap-10", showApertureRing && "lg:grid-cols-[230px_1fr]")}>
+                  {/* апертура: для смертных — талант/эссенция, для бессмертных — благословенная земля / небесный грот */}
+                  {showApertureRing && (
+                    <div className="text-center">
+                      <div className="relative mx-auto h-[190px] w-[190px]">
+                        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+                          <circle cx="50" cy="50" r="44" fill="none" stroke="oklch(0.24 0.02 60 / 0.15)" strokeWidth="5" />
+                          <circle cx="50" cy="50" r="44" fill="none" stroke={jade.base} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${((h.talent ? lastPct(h.talent) : r >= 6 ? 100 : 0) / 100) * 276.5} 276.5`} />
+                          <circle cx="50" cy="50" r="36" fill={`url(#ap-${h.id})`} />
+                          <defs>
+                            <radialGradient id={`ap-${h.id}`}>
+                              <stop offset="0" stopColor={jade.hi} />
+                              <stop offset="1" stopColor={jade.deep} />
+                            </radialGradient>
+                          </defs>
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
+                          <div className="text-[9px] uppercase tracking-[0.3em]" style={{ color: jade.ink }}>{h.talent ? "талант" : "апертура"}</div>
+                          <div className="font-kurale text-[36px] leading-none" style={{ color: jade.ink }}>{h.talent ? grade(h.talent) : r ? ROMAN[r] : "—"}</div>
+                        </div>
                       </div>
+                      {h.talent ? (
+                        <div className="mt-2 font-book text-[14px] leading-snug">{h.talent}</div>
+                      ) : r >= 6 ? (
+                        <div className="mt-2 font-book text-[14px] leading-snug">{r >= 8 ? "Небесный грот" : "Благословенная земля"}</div>
+                      ) : null}
+                      {(h.essence || r < 6) && (
+                        <>
+                          <div className="mt-3 text-[9px] uppercase tracking-[0.3em] opacity-55">{r >= 6 ? "бессмертная сущность" : "первобытная эссенция"}</div>
+                          <div className="mt-1 font-book text-[15px]">{h.essence || "не названа"}</div>
+                        </>
+                      )}
                     </div>
-                    {h.talent && <div className="mt-2 font-book text-[14px] leading-snug">{h.talent}</div>}
-                    <div className="mt-3 text-[9px] uppercase tracking-[0.3em] opacity-55">первобытная эссенция</div>
-                    <div className="mt-1 font-book text-[15px]">{h.essence || "не названа"}</div>
-                  </div>
+                  )}
                   <div>
                     <div className="text-[9px] uppercase tracking-[0.3em] opacity-55">Путь культивации в томе</div>
                     {h.path.length ? (
@@ -198,7 +232,7 @@ export function GuCard({ h, src, names, faces, onOpen, onClose }: { h: Cultivato
                 </div>
               )}
 
-              {sheet === "gu" && (
+              {activeSheet === "gu" && (
                 <div className="mt-6">
                   {h.gu.length > 0 ? (
                     <ol className="grid gap-x-8 sm:grid-cols-2">
@@ -227,7 +261,7 @@ export function GuCard({ h, src, names, faces, onOpen, onClose }: { h: Cultivato
                 </div>
               )}
 
-              {sheet === "deeds" && (
+              {activeSheet === "deeds" && (
                 <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_250px]">
                   <ol className="space-y-5">
                     {h.moments.map((m, i) => (
