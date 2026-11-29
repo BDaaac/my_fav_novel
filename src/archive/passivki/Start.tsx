@@ -29,9 +29,22 @@ export function Start({
   const dwell = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const shown = heroes.slice(0, ON_RACK);
 
-  // сцена 1920×1080 вписывается в окно целиком
+  // сцена 1920×1080 заполняет экран без чёрных полос по бокам, но не обрезает интерактивные элементы
   useEffect(() => {
-    const fit = () => wrap.current?.style.setProperty("--k", String(Math.min(window.innerWidth / 1920, window.innerHeight / 1080)));
+    const fit = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const cover = Math.max(vw / 1920, vh / 1080);
+      const fitX = vw / 1836; // сохраняем колесо, рейку и кнопку меню в кадре
+      const fitY = vh / 956; // сохраняем заголовок, меню и нижний ярлык «Том первый»
+      const k = Math.min(cover, fitX, fitY);
+      const el = wrap.current;
+      if (!el) return;
+      el.style.setProperty("--k", String(k));
+      const padX = 1920 * k < vw - 2;
+      const padY = 1080 * k < vh - 2;
+      el.dataset.pad = padX ? "x" : padY ? "y" : "none";
+    };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
