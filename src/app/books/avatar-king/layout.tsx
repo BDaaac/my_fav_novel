@@ -4,7 +4,6 @@ import { Tektur } from "next/font/google";
 const tektur = Tektur({
   variable: "--ff-king-px",
   subsets: ["latin", "cyrillic"],
-  weight: ["500", "600", "700", "800"],
   display: "swap",
 });
 
