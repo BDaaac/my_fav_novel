@@ -2,9 +2,24 @@
 
 Это мой архив любимых новелл: **[bdaaac.github.io/my_fav_novel](https://bdaaac.github.io/my_fav_novel/)**
 
-На главной лежат видеокассеты, по одной на новеллу. За каждой свой архив, и устроен он так, как это могло бы выглядеть в мире самой книги. Гости отеля хранятся в картотеке, герои «Преподобного Гу» записаны в свиток, а сотрудников Day Dream показывает старый телевизор с видеомагнитофоном.
-
 Чек кликабельный: нажмите на позицию, и откроется её архив.
+
+### Что на кассетах
+
+На главной стоят видеокассеты, по одной на новеллу.
+
+<p align="center"><a href="https://bdaaac.github.io/my_fav_novel/"><img src=".github/readme/site/shelf.webp" width="100%" alt="Полка с видеокассетами на главной странице"></a></p>
+
+За каждой свой архив, и устроен он так, как это могло бы выглядеть в мире самой книги. Героев «Пассивок» ищут по табличкам на столе летописца, «Аватар короля» загружается как игровой клиент, а дела «Дома ужасов» приколоты к доске.
+
+<p align="center">
+<a href="https://bdaaac.github.io/my_fav_novel/books/passivki/"><img src=".github/readme/site/passivki.webp" width="49%" alt="Пассивки: стол летописца с диском и табличками героев"></a>
+<a href="https://bdaaac.github.io/my_fav_novel/books/avatar-king/"><img src=".github/readme/site/avatar-king.webp" width="49%" alt="Аватар короля: игровой клиент на мониторе интернет-кафе"></a>
+<a href="https://bdaaac.github.io/my_fav_novel/books/my-house-of-horrors/"><img src=".github/readme/site/my-house-of-horrors.webp" width="49%" alt="Мой дом ужасов: доска с фотографиями и уликами"></a>
+<a href="https://bdaaac.github.io/my_fav_novel/books/ghost-work/"><img src=".github/readme/site/ghost-work.webp" width="49%" alt="Работа с призраками: ночной офис со старым телевизором и кассетами"></a>
+<a href="https://bdaaac.github.io/my_fav_novel/books/reverend-gu/"><img src=".github/readme/site/reverend-gu.webp" width="49%" alt="Преподобный Гу: свитки по томам и нефритовые таблички героев"></a>
+<a href="https://bdaaac.github.io/my_fav_novel/books/baccano/"><img src=".github/readme/site/baccano.webp" width="49%" alt="Шумиха!: папки с делами на столе информационного агентства"></a>
+</p>
 
 ### Забрать домой
 
