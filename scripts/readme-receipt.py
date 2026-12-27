@@ -1,10 +1,11 @@
 """Печатает чек для README: .github/readme/*.webp.
 
-Нужны Python с Pillow и segno, а также Chrome (набирает текст).
+Нужны Python с Pillow, numpy и segno, а также Chrome (набирает текст).
 Запуск из корня: python scripts/readme-receipt.py
 Числа берутся из ITEMS, «итого» считается само.
 """
 import io, math, os, pathlib, random, subprocess, tempfile
+import numpy as np
 import segno
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
@@ -35,9 +36,11 @@ ALIVE = {
     "passivki": ((150, 130, 288, 176), "water", [170] * 10),
     "lord-of-mysteries": ((26, 28, 62, 92), "fire", [140] * 10),
     "avatar-king": ((78, 26, 172, 118), "scan", [90] * 14),
-    "ghost-work": ((14, 58, 66, 104), "noise", [90] * 8),
+    "ghost-work": ((24, 53, 79, 107), "noise", [90] * 8),
 }
-HEAD_H, ITEM_H, TOTAL_H = 246, 216, 400
+HEAD_H, ITEM_H, TOTAL_H = 246, 216, 480
+MIX = 22  # на столько точек цвет бумаги заходит в соседнюю позицию
+MELT = 130  # на стольких точках низ чека рассыпается в страницу
 
 CSS = """
 @import url('https://fonts.googleapis.com/css2?family=PT+Mono&family=Sofia+Sans+Extra+Condensed:wght@900&display=block');
@@ -54,7 +57,7 @@ section{position:relative;overflow:hidden}
 .item p{margin-top:9px}
 .item i{position:absolute;left:310px;bottom:16px;font:18px 'PT Mono'}
 .item i b,.sum b{display:inline;font-size:50px;line-height:.8;margin-right:8px}
-.total{height:400px;padding:30px 28px 0}
+.total{height:480px;padding:30px 28px 0}
 .sum{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap}
 .sum b{font-size:88px;margin:0}
 .total .go{position:absolute;left:256px;top:138px;right:20px}
@@ -86,13 +89,27 @@ def shoot():
         return Image.open(png).convert("L").point(lambda v: 255 if v > 140 else 0)
 
 
+def without_tracking(a):
+    """Убирает полосы трекинга VHS: тонкие светлые строки во всю ширину кадра."""
+    a = a.astype(float)
+    around = np.median(np.stack([np.roll(a, d, 0) for d in (-7, -6, -5, 5, 6, 7)]), 0)
+    diff = a - around
+    bad = (np.median(diff, 1) > 14) & ((diff > 8).mean(1) > 0.6)
+    for y in np.where(bad)[0]:
+        for row in range(max(0, y - 2), min(len(a), y + 3)):
+            a[row] = around[row]
+    return Image.fromarray(a.clip(0, 255).astype("uint8"))
+
+
 def still(name):
     """Кадр кассеты в тонах, размером с печатную головку."""
     im = Image.open(f"public/art/vhs/{name}.webp").convert("RGB")
-    r, g, b = im.split()
-    im = ImageChops.lighter(ImageChops.lighter(r, g), b)  # кадры одноцветные: яркость в самом сильном канале
+    im = without_tracking(np.array(im).max(2))  # кадры одноцветные: яркость в самом сильном канале
     im = ImageOps.autocontrast(im.crop((16, 16, 1008, 752)).resize((288, 216), Image.LANCZOS), cutoff=(4, 2))
-    return ImageEnhance.Sharpness(im.point(lambda v: int(255 * (v / 255) ** 0.8))).enhance(2.2)
+    im = ImageEnhance.Sharpness(im.point(lambda v: int(255 * (v / 255) ** 0.8))).enhance(2.2)
+    y = np.arange(216)
+    edge = np.clip(np.minimum(y, 215 - y) / 20, 0, 1) ** 0.8  # к стыкам кадр уходит в темноту
+    return Image.fromarray((np.array(im) * edge[:, None]).astype("uint8"))
 
 
 def dots(im):
@@ -139,7 +156,8 @@ def stir(im, how, k, n, rnd):
     out = Image.new("L", im.size)
     out.putdata([rnd.choice((40, 110, 200, 255)) for _ in range(w * h)])
     mask = Image.new("L", im.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle((7, 6, w - 9, h - 7), 6, fill=255)
+    glass = [(8, 5), (20, 4), (40, 6), (47, 10), (49, 25), (48, 43), (44, 46), (28, 49), (11, 47), (6, 44), (5, 25), (6, 9)]
+    ImageDraw.Draw(mask).polygon(glass, fill=255)  # выпуклое стекло кинескопа
     return Image.composite(out, im, mask)
 
 
@@ -160,18 +178,45 @@ def engravings(slug, name):
     return out, times
 
 
-def ink(mask, paper):
-    """mask: чёрное — краска, белое — бумага."""
-    return Image.composite(Image.new("RGB", mask.size, paper), Image.new("RGB", mask.size, INK), mask).convert("RGBA")
+def screen(h):
+    """Порог для каждой точки ленты: по нему один цвет редеет и уступает место другому."""
+    m = np.array([[0]])
+    for _ in range(3):
+        m = np.block([[4 * m, 4 * m + 2], [4 * m + 3, 4 * m + 1]])
+    m = (m + 0.5) / 64
+    return np.tile(m, (h // 8 + 1, W // 8 + 1))[:h, :W]
 
 
-def torn(im, top):
-    """Край, оторванный о зубчики принтера."""
+def dots2x(on):
+    return Image.fromarray((on * 255).astype("uint8")).resize((on.shape[1] * 2, on.shape[0] * 2), Image.NEAREST)
+
+
+def ink(mask, paper, above=None, below=None):
+    """mask: чёрное — краска, белое — бумага. На краях бумага смешивается с цветом соседей."""
+    size, h = mask.size, mask.height // 2
+    y, sc = np.arange(h)[:, None], screen(h)
+    sheet = Image.new("RGB", size, paper)
+    if above:
+        sheet.paste(Image.new("RGB", size, above), (0, 0), dots2x(0.5 - y / MIX / 2 > sc))
+    if below:
+        sheet.paste(Image.new("RGB", size, below), (0, 0), dots2x(0.5 - (h - 1 - y) / MIX / 2 > sc))
+    return Image.composite(sheet, Image.new("RGB", size, INK), mask).convert("RGBA")
+
+
+def melted(im):
+    """Низ чека редеет до отдельных точек и пропадает."""
+    h = im.height // 2
+    left = np.clip((h - np.arange(h)) / MELT, 0, 1)[:, None] ** 1.25
+    im.putalpha(dots2x(left > screen(h)))
+    return im
+
+
+def torn(im):
+    """Верхний край, оторванный о зубчики принтера."""
     a = Image.new("L", im.size, 255)
-    d, (w, h), t = ImageDraw.Draw(a), im.size, 24
+    d, w, t = ImageDraw.Draw(a), im.width, 24
     for x in range(0, w, t):
-        y = 0 if top else h
-        d.polygon([(x, y), (x + t, y), (x + t // 2, 14 if top else h - 15)], fill=0)
+        d.polygon([(x, 0), (x + t, 0), (x + t // 2, 14)], fill=0)
     im.putalpha(a)
     return im
 
@@ -186,8 +231,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     text = shoot()
     y = HEAD_H * 2
-    head = torn(ink(text.crop((0, 0, W * 2, y)), PAPER), True)
-    blank = torn(Image.new("RGBA", head.size, PAPER), True)
+    head = torn(ink(text.crop((0, 0, W * 2, y)), PAPER, below=ITEMS[0][4]))
+    blank = torn(ink(Image.new("L", head.size, 255), PAPER, below=ITEMS[0][4]))
     # шапка печатается построчно один раз и остаётся; первый кадр готовый, его видят те, у кого анимация выключена
     frames, n = [head], 26
     for k in range(1, n + 1):
@@ -198,13 +243,14 @@ def main():
         frames.append(f)
     frames[0].save(OUT / "head.webp", save_all=True, append_images=frames[1:], duration=[40] + [60] * (n - 1) + [4000], loop=1, lossless=True, method=6)
 
-    for slug, _, _, _, paper, name in ITEMS:
+    papers = [PAPER, *(i[4] for i in ITEMS), PAPER]
+    for n, (slug, _, _, _, paper, name) in enumerate(ITEMS):
         m = text.crop((0, y, W * 2, y + ITEM_H * 2))
         plates, times = engravings(slug, name)
         frames = []
         for p in plates:
             m.paste(p, (0, 0))
-            frames.append(ink(m, paper).convert("RGB"))
+            frames.append(ink(m, paper, papers[n], papers[n + 2]).convert("RGB"))
         save(frames[0], slug, frames[1:], duration=times)
         y += ITEM_H * 2
 
@@ -213,7 +259,7 @@ def main():
     q = segno.make(URL, error="m", micro=False)
     q.save(buf, kind="png", scale=400 // q.symbol_size(border=0)[0], border=0)
     m.paste(Image.open(buf).convert("L"), (56, 284))
-    save(torn(ink(m, PAPER), False), "total")
+    save(melted(ink(m, PAPER, above=ITEMS[-1][4])), "total")
 
 
 main()
